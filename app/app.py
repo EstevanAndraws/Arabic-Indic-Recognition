@@ -33,11 +33,15 @@ except Exception as e:
 
 model = st.sidebar.selectbox("Model", rec.choices, format_func=lambda k: MODEL_TITLES[k],
                              index=len(rec.choices) - 1)
+_d = SegParams()      # defaults come from src/preprocess.py (same as the notebook)
 with st.sidebar.expander("Segmentation settings"):
-    min_area = st.slider("Min blob area (×1e-4 of image)", 1, 50, 2)
-    min_h = st.slider("Min digit height (% of median)", 5, 60, 18)
-    merge = st.slider("Merge overlap (%)", 20, 90, 50)
-params = SegParams(min_area_frac=min_area * 1e-4, min_h_ratio=min_h / 100, merge_overlap=merge / 100)
+    noise_k = st.slider("Sensitivity (lower = detects fainter pen)", 3.0, 12.0, float(_d.noise_k), 0.5)
+    min_area = st.slider("Min blob area (×1e-5 of image)", 1, 500, max(1, int(round(_d.min_area_frac * 1e5))))
+    min_h = st.slider("Min digit height (% of median)", 3, 60, int(round(_d.min_h_ratio * 100)))
+    merge = st.slider("Merge overlap (%)", 20, 90, int(round(_d.merge_overlap * 100)))
+    line_tol = st.slider("Line grouping tolerance (× digit height)", 0.2, 2.0, float(_d.line_tol), 0.05)
+params = SegParams(noise_k=noise_k, min_area_frac=min_area * 1e-5, min_h_ratio=min_h / 100,
+                   merge_overlap=merge / 100, line_tol=line_tol)
 
 tab_up, tab_cam = st.tabs(["📁 Upload image", "📷 Camera"])
 img = None
@@ -55,13 +59,14 @@ if img is not None:
     if not res.digits:
         st.warning("No digits found. Use a clear photo (dark ink, plain paper) or lower the min-area slider.")
     else:
-        st.markdown(f"<h1 style='text-align:center;font-size:72px;margin:0'>{res.number_ar}</h1>"
-                    f"<p style='text-align:center;font-size:22px;color:gray'>{res.number}</p>",
-                    unsafe_allow_html=True)
+        for la, l in zip(res.lines_ar, res.lines):
+            st.markdown(f"<h1 style='text-align:center;font-size:72px;margin:0'>{la}</h1>"
+                        f"<p style='text-align:center;font-size:22px;color:gray'>{l}</p>",
+                        unsafe_allow_html=True)
     c1, c2, c3 = st.columns(3)
     c1.image(cv2.cvtColor(res.seg.base_bgr, cv2.COLOR_BGR2RGB), caption="Input", use_container_width=True)
     c2.image(res.seg.mask, caption="Processed (binary) image", use_container_width=True)
-    c3.image(cv2.cvtColor(res.overlay, cv2.COLOR_BGR2RGB), caption="Detected digits (left → right)",
+    c3.image(cv2.cvtColor(res.overlay, cv2.COLOR_BGR2RGB), caption="Detected digits (lines top→bottom, each left→right)",
              use_container_width=True)
     if res.digits:
         st.subheader("Digit crops (what the network sees, 28×28)")
