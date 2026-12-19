@@ -1,9 +1,9 @@
-"""Train the Custom CNN or the ResNet18 transfer model.
-
-  python src/train.py --root /content/Arabic_Indic_Recognition --model cnn      --epochs 40
-  python src/train.py --root /content/Arabic_Indic_Recognition --model resnet18 --epochs 15
-"""
-from __future__ import annotations
+"""Train the Custom CNN or ResNet18.   python src/train.py --root <ROOT> --model cnn|resnet18 [--epochs N]
+Mirror of notebook section 5."""
+import os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from data import build_datasets
+from models import MODEL_FILES, build_model, predict_probs, save_checkpoint
 import argparse, copy, json, math, os, sys, time
 from pathlib import Path
 
@@ -12,9 +12,6 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-sys.path.insert(0, os.path.dirname(__file__))
-from data import build_datasets
-from models import MODEL_FILES, build_model, predict_probs, save_checkpoint
 
 
 def augment(x, rot=12.0, scale=0.15, shear=0.15, shift=0.12):
@@ -50,7 +47,7 @@ def evaluate(model, X, y, device):
     return loss, acc
 
 
-def main():
+def train_main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", default="/content/Arabic_Indic_Recognition")
     ap.add_argument("--model", choices=["cnn", "resnet18"], required=True)
@@ -64,9 +61,15 @@ def main():
     ap.add_argument("--no_pretrained", action="store_true")
     ap.add_argument("--no_cache", action="store_true")
     ap.add_argument("--no_renorm_madbase", action="store_true")
-    a = ap.parse_args()
+    a = ap.parse_args(argv)
 
-    epochs = a.epochs or (40 if a.model == "cnn" else 15)
+    cpu = not torch.cuda.is_available()
+    epochs = a.epochs or ((6 if cpu else 40) if a.model == "cnn" else (3 if cpu else 15))
+    if cpu:
+        print("[warning] No GPU found -> training on CPU with fewer epochs. "
+              "Colab: Runtime > Change runtime type > T4 GPU (much faster).")
+        if a.model == "resnet18" and a.resnet_size == 96:
+            a.resnet_size = 64
     torch.manual_seed(a.seed); np.random.seed(a.seed)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     root = Path(a.root)
@@ -136,4 +139,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    train_main()

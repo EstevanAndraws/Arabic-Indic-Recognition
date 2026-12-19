@@ -1,8 +1,4 @@
-"""Custom CNN (from scratch) + ResNet18 transfer-learning model.
-Both models take the SAME input: (N,1,28,28) float in [0,1], white digit on black.
-(The ResNet wrapper does the resize / 3-channel / ImageNet-normalisation INSIDE the model,
-so both models can be dropped into exactly the same pipeline = fair comparison.)"""
-from __future__ import annotations
+"""Custom CNN + ResNet18 transfer model. Mirror of notebook section 3."""
 import torch
 import torch.nn as nn
 import torch.nn.functional as F

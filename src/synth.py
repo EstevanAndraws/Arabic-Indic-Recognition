@@ -1,6 +1,4 @@
-"""Build synthetic 'photos' of handwritten numbers from isolated digit images.
-Used to measure COMPLETE-NUMBER accuracy and robustness (tilt, noise, blur, shadows)."""
-from __future__ import annotations
+"""Synthetic 'photos' of numbers for full-number accuracy tests. Mirror of notebook section 2."""
 import cv2
 import numpy as np
 

@@ -1,5 +1,5 @@
-"""Dataset loading: MADBase + our own collected digits, all passed through the SAME preprocessing."""
-from __future__ import annotations
+"""MADBase + own digits loading. Mirror of notebook section 4."""
+from preprocess import normalize_digit, IMG
 import re
 from pathlib import Path
 
@@ -8,11 +8,10 @@ import numpy as np
 from sklearn.model_selection import train_test_split
 from tqdm.auto import tqdm
 
-from preprocess import normalize_digit, IMG
 
 IMG_EXT = {".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff"}
 _GROUP_RE = re.compile(r"^digit_\d+_([0-9a-fA-F]{6,})_\d+")
-CACHE_VERSION = "v2"
+CACHE_VERSION = "v3"
 
 
 def _list(d: Path):

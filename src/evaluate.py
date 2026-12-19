@@ -1,29 +1,23 @@
-"""Evaluate + compare Custom CNN vs ResNet18 (+ ensemble) on the SAME unseen test data.
-
-  python src/evaluate.py --root /content/Arabic_Indic_Recognition
-
-Outputs (root/results): model_comparison.csv, number_level_results.csv, *.png figures.
-Metrics: accuracy, loss, training time, model size, inference time, real-image performance
-(own held-out digits), complete-number accuracy through the full OpenCV pipeline, robustness to
-tilt / blur / noise / uneven lighting.
-"""
-from __future__ import annotations
+"""Compare Custom CNN vs ResNet18 (+ensemble).   python src/evaluate.py --root <ROOT>
+Mirror of notebook section 7."""
+import matplotlib
+matplotlib.use("Agg")          # script mode: no GUI backend needed (the notebook shows the saved PNGs)
+import os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from data import build_datasets
+from models import MODEL_FILES, MODEL_TITLES, load_model, predict_probs
+from preprocess import segment_number
+from synth import render_number
 import argparse, os, sys, time
 from pathlib import Path
 
 import matplotlib
-matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import torch
 from sklearn.metrics import confusion_matrix
 
-sys.path.insert(0, os.path.dirname(__file__))
-from data import build_datasets
-from models import MODEL_FILES, MODEL_TITLES, load_model, predict_probs
-from preprocess import segment_number
-from synth import render_number
 
 
 def nll(p, y):
@@ -66,12 +60,12 @@ def number_level(predict_fn, test_X, test_y, n_numbers, cfg, seed):
     return 100 * ok_num / n_numbers, 100 * ok_dig / tot_dig, 100 * seg_ok / n_numbers
 
 
-def main():
+def evaluate_main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", default="/content/Arabic_Indic_Recognition")
     ap.add_argument("--numbers", type=int, default=200, help="synthetic numbers per robustness setting")
     ap.add_argument("--seed", type=int, default=42)
-    a = ap.parse_args()
+    a = ap.parse_args(argv)
     root = Path(a.root); res_dir = root / "results"; res_dir.mkdir(exist_ok=True, parents=True)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
@@ -165,4 +159,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    evaluate_main()
