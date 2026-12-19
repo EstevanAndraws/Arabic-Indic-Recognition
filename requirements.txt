@@ -6,5 +6,7 @@ pandas
 matplotlib
 scikit-learn
 tqdm
+ipywidgets
 pillow
+datasets
 streamlit>=1.30
